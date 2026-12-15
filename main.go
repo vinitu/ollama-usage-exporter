@@ -4,7 +4,7 @@
 package main
 
 import (
-	"runtime/debug"
+	"os"
 
 	kit "github.com/vinitu/llm-usage-kit"
 )
@@ -12,16 +12,14 @@ import (
 // version is set at build time with -ldflags "-X main.version=...", else read from the build info.
 var version = ""
 
+// exit is os.Exit; a test replaces it.
+var exit = os.Exit
+
 func main() {
-	kit.Main(kit.Exporter{Provider: Provider, Version: buildVersion(), Setup: setup})
+	exit(kit.Run(exporter(), kit.Options{}))
 }
 
-func buildVersion() string {
-	if version != "" {
-		return version
-	}
-	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" && info.Main.Version != "(devel)" {
-		return info.Main.Version
-	}
-	return "dev"
+// exporter describes this exporter to the kit.
+func exporter() kit.Exporter {
+	return kit.Exporter{Provider: Provider, Version: kit.BuildVersion(version), Setup: setup}
 }

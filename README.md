@@ -119,6 +119,7 @@ kubectl apply -f deploy/kubernetes/cronjob.yaml
 
 ```bash
 make test      # go vet and the tests with the race detector
+make cover     # the same tests, failing under 100% statement coverage (what CI runs)
 make lint      # golangci-lint, the version CI uses
 make dry-run   # build, then read your account (OLLAMA_API_KEY in the environment)
 ```
