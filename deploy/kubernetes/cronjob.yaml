@@ -1,0 +1,89 @@
+# Example CronJob for ollama-usage-exporter. Adjust the namespace, the image tag and the secrets.
+#
+# It reads the Ollama cloud account once every 15 minutes and pushes the metrics with Prometheus
+# remote_write. Ollama allows 10 API calls a minute per user; one run makes two.
+#
+# METRICS_URL must point at a Prometheus remote_write receiver, for example
+#   http://<prometheus-service>.<namespace>.svc:9090/api/v1/write
+# Prometheus must run with --web.enable-remote-write-receiver for that URL to accept data.
+#
+# Secrets (create them first, see the README):
+#   ollama-usage-exporter       keys: api-key                 (required; an ollama.com API key)
+#   ollama-usage-exporter-push  keys: url, user, password     (url is needed; user and password are optional)
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ollama-usage-exporter
+  namespace: default
+  labels:
+    app: ollama-usage-exporter
+spec:
+  schedule: "*/15 * * * *"
+  suspend: false
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 90
+      backoffLimit: 1
+      template:
+        metadata:
+          labels:
+            app: ollama-usage-exporter
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: ollama-usage-exporter
+              # Pin a version tag (for example :v1.0.0) once you have one you trust.
+              image: ghcr.io/vinitu/ollama-usage-exporter:latest
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              env:
+                - name: OLLAMA_API_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: ollama-usage-exporter
+                      key: api-key
+                # The account label tells this account apart from others in the same Prometheus.
+                - name: ACCOUNT_LABEL
+                  value: "personal"
+                # Optional: your own monthly budget in USD, sent as llm_budget_usd.
+                # - name: BUDGET_USD
+                #   value: "20"
+                - name: METRICS_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: ollama-usage-exporter-push
+                      key: url
+                      optional: true
+                # Basic auth for the receiver, only when it asks for one. Sent over https or to localhost only.
+                - name: METRICS_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: ollama-usage-exporter-push
+                      key: user
+                      optional: true
+                - name: METRICS_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: ollama-usage-exporter-push
+                      key: password
+                      optional: true
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  cpu: 100m
+                  memory: 32Mi
