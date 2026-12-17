@@ -50,7 +50,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    uses: vinitu/github-workflows/.github/workflows/workflow-determine-version-bump.yml@v1.2.0
+    uses: vinitu/github-workflows/.github/workflows/workflow-determine-version-bump.yml@v1.3.0
     with:
       target-branch: main
       major-branch-prefixes: |
@@ -69,7 +69,7 @@ jobs:
       - determine_version
     permissions:
       contents: read
-    uses: vinitu/github-workflows/.github/workflows/workflow-compute-next-tag.yml@v1.2.0
+    uses: vinitu/github-workflows/.github/workflows/workflow-compute-next-tag.yml@v1.3.0
     with:
       version-bump: ${{ needs.determine_version.outputs['version-bump'] }}
 
@@ -80,7 +80,7 @@ jobs:
       - calculate_tag
     permissions:
       contents: write
-    uses: vinitu/github-workflows/.github/workflows/workflow-create-tag.yml@v1.2.0
+    uses: vinitu/github-workflows/.github/workflows/workflow-create-tag.yml@v1.3.0
     with:
       sha: ${{ github.sha }}
       next-tag: ${{ needs.calculate_tag.outputs['new-tag'] }}
@@ -96,7 +96,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: read
-    uses: vinitu/github-workflows/.github/workflows/workflow-create-release.yml@v1.2.0
+    uses: vinitu/github-workflows/.github/workflows/workflow-create-release.yml@v1.3.0
     with:
       tag-name: ${{ needs.create_tag.outputs['new-tag'] }}
       previous-tag: ${{ needs.create_tag.outputs['previous-tag'] }}
@@ -114,13 +114,16 @@ jobs:
     permissions:
       contents: read
       packages: write
-    uses: vinitu/github-workflows/.github/workflows/workflow-publish-image.yml@v1.2.0
+    uses: vinitu/github-workflows/.github/workflows/workflow-publish-image.yml@v1.3.0
     with:
       image-name: ollama-usage-exporter
       tag: ${{ needs.create_tag.outputs['new-tag'] }}
       ref: ${{ github.sha }}
       # The Dockerfile cross-compiles in a build stage on the runner's platform: no QEMU.
       platforms: linux/amd64,linux/arm64
+      # The binary reports this tag in its User-Agent; without it the image says "dev".
+      build-args: |
+        VERSION=${{ needs.create_tag.outputs['new-tag'] }}
       dockerhub-namespace: ${{ vars.DOCKERHUB_NAMESPACE }}
     secrets:
       dockerhub_username: ${{ secrets.DOCKERHUB_USERNAME }}
