@@ -57,7 +57,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    uses: vinitu/github-workflows/.github/workflows/workflow-determine-version-bump.yml@v1.2.0
+    uses: vinitu/github-workflows/.github/workflows/workflow-determine-version-bump.yml@v1.3.0
     with:
       target-branch: main
       major-branch-prefixes: |
@@ -83,7 +83,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: vinitu/github-workflows/.github/workflows/workflow-merge-pull-requests.yml@v1.2.0
+    uses: vinitu/github-workflows/.github/workflows/workflow-merge-pull-requests.yml@v1.3.0
     with:
       target-branch: main
       merge-method: squash

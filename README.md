@@ -134,6 +134,10 @@ and, when configured, Docker Hub) by `vinitu/github-workflows`. The branch prefi
 `major/` for major, `feature/` or `features/` for minor, anything else for patch. Never push a tag
 by hand.
 
+The image build gets the release tag as the `VERSION` build argument, and the binary reports it in its
+User-Agent (`ollama-usage-exporter/v1.2.3 (llm-usage-kit v0.2.0)`). A local `docker build` without
+`--build-arg VERSION=...` reports `dev`.
+
 The workflows need the `GHA_RELEASE_TOKEN` secret (a personal access token), and for Docker Hub the
 `DOCKERHUB_NAMESPACE` variable plus the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets.
 
